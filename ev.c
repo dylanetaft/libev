@@ -1,7 +1,7 @@
 /*
  * libev event processing core, watcher management
  *
- * Copyright (c) 2007-2019 Marc Alexander Lehmann <libev@schmorp.de>
+ * Copyright (c) 2007-2020 Marc Alexander Lehmann <libev@schmorp.de>
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modifica-
@@ -36,6 +36,10 @@
  * provisions above, a recipient may use your version of this file under
  * either the BSD or the GPL.
  */
+
+#pragma clang diagnostic ignored "-Wunused-value"
+#pragma clang diagnostic ignored "-Wcomment"
+#pragma clang diagnostic ignored "-Wextern-initializer"
 
 /* this big block deduces configuration from config.h */
 #ifndef EV_STANDALONE
@@ -2394,7 +2398,7 @@ fd_reify (EV_P)
 {
   int i;
 
-  /* most backends do not modify the fdchanges list in backend_modfiy.
+  /* most backends do not modify the fdchanges list in backend_modify.
    * except io_uring, which has fixed-size buffers which might force us
    * to handle events in backend_modify, causing fdchanges to be amended,
    * which could result in an endless loop.
@@ -3506,7 +3510,7 @@ loop_fork (EV_P)
   if (postfork != 2)
     {
       #if EV_USE_SIGNALFD
-        /* surprisingly, nothing needs to be done for signalfd, accoridng to docs, it does the right thing on fork */
+        /* surprisingly, nothing needs to be done for signalfd, according to docs, it does the right thing on fork */
       #endif
       
       #if EV_USE_TIMERFD
@@ -4094,16 +4098,20 @@ ev_run (EV_P_ int flags)
           {
             waittime = EV_TS_CONST (MAX_BLOCKTIME);
 
+#if EV_USE_MONOTONIC
+            if (ecb_expect_true (have_monotonic))
+              {
 #if EV_USE_TIMERFD
-            /* sleep a lot longer when we can reliably detect timejumps */
-            if (ecb_expect_true (timerfd >= 0))
-              waittime = EV_TS_CONST (MAX_BLOCKTIME2);
+                /* sleep a lot longer when we can reliably detect timejumps */
+                if (ecb_expect_true (timerfd != -1))
+                  waittime = EV_TS_CONST (MAX_BLOCKTIME2);
 #endif
 #if !EV_PERIODIC_ENABLE
-            /* without periodics but with monotonic clock there is no need */
-            /* for any time jump detection, so sleep longer */
-            if (ecb_expect_true (have_monotonic))
-              waittime = EV_TS_CONST (MAX_BLOCKTIME2);
+                /* without periodics but with monotonic clock there is no need */
+                /* for any time jump detection, so sleep longer */
+                waittime = EV_TS_CONST (MAX_BLOCKTIME2);
+#endif
+              }
 #endif
 
             if (timercnt)
@@ -4623,7 +4631,7 @@ ev_signal_start (EV_P_ ev_signal *w) EV_NOEXCEPT
         sa.sa_flags = SA_RESTART; /* if restarting works we save one iteration */
         sigaction (w->signum, &sa, 0);
 
-        if (origflags & EVFLAG_NOSIGMASK)
+        if (!(origflags & EVFLAG_NOSIGMASK))
           {
             sigemptyset (&sa.sa_mask);
             sigaddset (&sa.sa_mask, w->signum);
